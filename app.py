@@ -132,11 +132,15 @@ def get_word_list() -> list[str]:
     return FALLBACK_WORDS
 
 
-def is_valid_english_word(word: str) -> bool:
-    """Dictionary API で実在する英単語かチェック"""
+def is_valid_guess(word: str) -> bool:
+    """単語リストに含まれるか、またはDictionary APIで存在確認"""
+    # まずWordleリストに含まれていればOK
+    if word in valid_words_set:
+        return True
+    # リストにない場合はDictionary APIで補助チェック
     try:
         resp = requests.get(
-            f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=5
+            f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=3
         )
         return resp.status_code == 200
     except Exception:
@@ -206,8 +210,8 @@ def guess():
     if len(word) != 5 or not word.isalpha():
         return jsonify({"error": "5文字の英単語を入力してください"}), 400
 
-    # 辞書APIで単語の存在チェック
-    if not is_valid_english_word(word):
+    # 単語の存在チェック
+    if not is_valid_guess(word):
         return jsonify({"error": "辞書にない単語です"}), 400
 
     result = check_guess(game["answer"], word)
@@ -236,7 +240,8 @@ print("単語リストを取得中...")
 word_list = fetch_online_words()
 if not word_list:
     word_list = FALLBACK_WORDS
-print(f"単語数: {len(word_list)}")
+valid_words_set: set[str] = set(word_list) | set(FALLBACK_WORDS)
+print(f"単語数: {len(word_list)}, 有効入力語数: {len(valid_words_set)}")
 
 if __name__ == "__main__":
     print("サーバーを起動します: http://localhost:5000")
